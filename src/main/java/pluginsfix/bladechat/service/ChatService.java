@@ -1,6 +1,9 @@
 package pluginsfix.bladechat.service;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -135,7 +138,36 @@ public final class ChatService {
 
     public Component buildMessageComponent(Player player, String template, String message) {
         String formatted = buildFormattedString(player, template, message);
-        return TextFormatter.format(formatted);
+        Component component = TextFormatter.format(formatted);
+        if (config.hoverEnabled() && !config.hoverLines().isEmpty()) {
+            component = component.hoverEvent(HoverEvent.showText(buildHoverComponent(player)));
+        }
+        String clickCommand = config.clickCommand();
+        if (clickCommand != null && !clickCommand.isBlank()) {
+            component = component.clickEvent(
+                    ClickEvent.suggestCommand(clickCommand.replace("%player%", player.getName()))
+            );
+        }
+        return component;
+    }
+
+    public Component buildHoverComponent(Player player) {
+        TextComponent.Builder builder = Component.text();
+        String prefix = luckPermsHook.getPrefix(player);
+        String suffix = luckPermsHook.getSuffix(player);
+        int size = config.hoverLines().size();
+        for (int i = 0; i < size; i++) {
+            String line = config.hoverLines().get(i)
+                    .replace("%player%", player.getName())
+                    .replace("%luckperms_prefix%", prefix)
+                    .replace("%luckperms_suffix%", suffix);
+            line = placeholderHook.parse(player, line);
+            builder.append(TextFormatter.format(line));
+            if (i < size - 1) {
+                builder.append(Component.newline());
+            }
+        }
+        return builder.build();
     }
 
     public void sendGlobalMessage(Player player, String message) {

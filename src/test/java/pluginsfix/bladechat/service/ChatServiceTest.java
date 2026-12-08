@@ -3,15 +3,15 @@ package pluginsfix.bladechat.service;
 import org.junit.jupiter.api.Test;
 import pluginsfix.bladechat.config.ChatConfig;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ChatServiceTest {
 
-    @Test
-    void shouldToggleChatMuted() {
-        ChatConfig config = new ChatConfig(
+    private static ChatConfig sampleConfig() {
+        return new ChatConfig(
                 "local-format",
                 "global-format",
                 100.0,
@@ -21,9 +21,16 @@ class ChatServiceTest {
                 true,
                 "bladechat.color",
                 true,
-                "spy-format"
+                "spy-format",
+                true,
+                List.of("Игрок: %player%", "Клан: %clanchat_tag%"),
+                "/msg %player% "
         );
-        ChatService service = new ChatService(config, null, null, null);
+    }
+
+    @Test
+    void shouldToggleChatMuted() {
+        ChatService service = new ChatService(sampleConfig(), null, null, null);
 
         assertThat(service.isChatMuted()).isFalse();
         assertThat(service.toggleChatMuted()).isTrue();
@@ -34,19 +41,7 @@ class ChatServiceTest {
 
     @Test
     void shouldToggleSpyMode() {
-        ChatConfig config = new ChatConfig(
-                "local-format",
-                "global-format",
-                100.0,
-                "!",
-                3,
-                false,
-                true,
-                "bladechat.color",
-                true,
-                "spy-format"
-        );
-        ChatService service = new ChatService(config, null, null, null);
+        ChatService service = new ChatService(sampleConfig(), null, null, null);
         UUID uuid = UUID.randomUUID();
 
         assertThat(service.isSpy(uuid)).isFalse();
@@ -58,19 +53,7 @@ class ChatServiceTest {
 
     @Test
     void shouldSwitchChatChannels() {
-        ChatConfig config = new ChatConfig(
-                "local-format",
-                "global-format",
-                100.0,
-                "!",
-                3,
-                false,
-                true,
-                "bladechat.color",
-                true,
-                "spy-format"
-        );
-        ChatService service = new ChatService(config, null, null, null);
+        ChatService service = new ChatService(sampleConfig(), null, null, null);
         UUID uuid = UUID.randomUUID();
 
         assertThat(service.getChannel(uuid)).isEqualTo(ChatChannel.LOCAL);
@@ -78,5 +61,14 @@ class ChatServiceTest {
         assertThat(service.getChannel(uuid)).isEqualTo(ChatChannel.GLOBAL);
         service.setChannel(uuid, ChatChannel.LOCAL);
         assertThat(service.getChannel(uuid)).isEqualTo(ChatChannel.LOCAL);
+    }
+
+    @Test
+    void shouldPreserveHoverAndClickConfiguration() {
+        ChatConfig config = sampleConfig();
+
+        assertThat(config.hoverEnabled()).isTrue();
+        assertThat(config.hoverLines()).containsExactly("Игрок: %player%", "Клан: %clanchat_tag%");
+        assertThat(config.clickCommand()).isEqualTo("/msg %player% ");
     }
 }
